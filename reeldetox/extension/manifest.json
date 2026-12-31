@@ -1,0 +1,74 @@
+{
+  "manifest_version": 3,
+  "name": "ReelDetox",
+  "version": "0.2.0",
+  "description": "Checks Instagram reels a few seconds ahead on your own PC and tones down flashing, rapid cuts, harsh audio, clicks and split-screen filler.",
+  "minimum_chrome_version": "120",
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "https://www.instagram.com/*",
+    "https://*.cdninstagram.com/*",
+    "https://*.fbcdn.net/*",
+    "http://127.0.0.1/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "ReelDetox"
+  },
+  "icons": {
+    "16": "icons/16.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.instagram.com/*"
+      ],
+      "js": [
+        "settings.js",
+        "effects.js",
+        "renderer.js",
+        "sound.js",
+        "marker.js",
+        "content.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": true
+    },
+    {
+      "matches": [
+        "https://www.instagram.com/*"
+      ],
+      "js": [
+        "hook.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN",
+      "all_frames": true
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "click-filter.js"
+      ],
+      "matches": [
+        "https://www.instagram.com/*"
+      ]
+    }
+  ],
+  "commands": {
+    "mark": {
+      "suggested_key": {
+        "default": "Alt+M"
+      },
+      "description": "Mark a problem in the current reel"
+    }
+  }
+}

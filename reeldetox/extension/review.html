@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>ReelDetox review</title><link rel="stylesheet" href="review.css"></head>
+<body>
+<header><h1>Review and tune</h1>
+  <nav role="tablist">
+    <button role="tab" data-tab="marks">Suggestions</button><button role="tab" data-tab="look">Filter strength</button>
+    <button role="tab" data-tab="numbers">Detection</button><button role="tab" data-tab="rules">Change rules</button>
+  </nav></header>
+<p id="msg" role="status"></p>
+<main>
+  <section id="marks" role="tabpanel"></section>
+  <section id="look" role="tabpanel" hidden>
+    <p class="lead">These sliders set what <b>Soften</b> does. Changes apply to open reels straight away.</p>
+    <div id="sliders"></div><button id="resetLook">Reset sliders</button>
+  </section>
+  <section id="numbers" role="tabpanel" hidden>
+    <p class="lead">These numbers decide what counts as a problem. Each sensitivity level has its own set.</p>
+    <label class="inline">Level <select id="level"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label>
+    <div id="table"></div><button id="resetNumbers">Reset all detection numbers</button>
+  </section>
+  <section id="rules" role="tabpanel" hidden>
+    <h2>When a suggestion is ready</h2>
+    <div id="mode" role="radiogroup" aria-label="When a suggestion is ready"></div>
+    <h2>Largest change in one suggestion</h2>
+    <label class="inline"><select id="maxStep"><option value="small">Small (2 steps)</option><option value="medium">Medium (4 steps)</option><option value="large">Large (8 steps)</option></select></label>
+    <h2>Never change these</h2><div id="locks"></div>
+    <h2>History</h2><button id="undo">Undo last change</button><ol id="history"></ol>
+    <p class="mute" id="folder"></p>
+  </section>
+</main>
+<script src="settings.js"></script><script src="marker.js"></script><script src="review.js"></script>
+</body></html>
