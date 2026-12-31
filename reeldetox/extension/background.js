@@ -1,0 +1,84 @@
+// Carries reel chunks from Instagram tabs to the engine on this PC, and results back.
+importScripts('settings.js');
+const ENGINE = 'ws://127.0.0.1:8765';
+const ports = new Map();
+let ws = null, hello = null, retry = null, delay = 1000, nextPort = 1, settings = rdMerge();
+
+chrome.storage.local.get('settings').then((r) => { settings = rdMerge(r.settings); sendSettings(); });
+chrome.storage.onChanged.addListener((c) => {
+  if (c.settings) { settings = rdMerge(c.settings.newValue); sendSettings(); }
+});
+
+const open = () => ws?.readyState === WebSocket.OPEN;
+function sendSettings() { if (open()) ws.send(JSON.stringify({ op: 'settings', sensitivity: settings.sensitivity })); }
+function status() { return { t: 'status', connected: open() && !!hello, hello }; }
+function tell(msg) { for (const p of ports.values()) p.postMessage(msg); }
+
+function connect() {
+  if (ws && ws.readyState <= WebSocket.OPEN) return;
+  clearTimeout(retry);
+  ws = new WebSocket(ENGINE);
+  ws.binaryType = 'arraybuffer';
+  ws.onopen = () => { delay = 1000; sendSettings(); };
+  ws.onmessage = (e) => {
+    const m = JSON.parse(e.data);
+    if (m.op === 'hello' || m.op === 'pong') { hello = m; tell(status()); return; }
+    if (m.op === 'analysis') {
+      const [port, ...rest] = m.stream.split('|');
+      ports.get(port)?.postMessage({ ...m, t: 'analysis', stream: rest.join('|') });
+    }
+  };
+  ws.onclose = () => {
+    const was = !!hello; ws = null; hello = null;
+    if (was) tell(status());
+    if (ports.size) { retry = setTimeout(connect, delay); delay = Math.min(delay * 1.6, 10000); }
+  };
+  ws.onerror = () => {};
+}
+setInterval(() => { if (open()) ws.send('{"op":"ping"}'); }, 20000);   // also keeps this worker alive
+
+function sendBinary(head, bytes) {
+  if (!open()) return false;
+  const h = new TextEncoder().encode(JSON.stringify(head));
+  const out = new Uint8Array(4 + h.length + bytes.length);
+  new DataView(out.buffer).setUint32(0, h.length);
+  out.set(h, 4); out.set(bytes, 4 + h.length);
+  ws.send(out);
+  return true;
+}
+function decode(b64) {
+  if (Uint8Array.fromBase64) return Uint8Array.fromBase64(b64);
+  const s = atob(b64), a = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i);
+  return a;
+}
+
+chrome.runtime.onConnect.addListener((port) => {
+  if (port.name !== 'reel') return;
+  const id = String(nextPort++);
+  ports.set(id, port);
+  connect();
+  port.postMessage(status());
+  port.onMessage.addListener(async (m) => {
+    const head = { op: m.t, stream: `${id}|${m.stream}`, track: m.track, mime: m.mime, offset: m.offset, abort: m.abort };
+    if (m.t === 'chunk') sendBinary(head, decode(m.b64));
+    else if (m.t === 'end' || m.t === 'drop') sendBinary(head, new Uint8Array());
+    else if (m.t === 'file') {
+      // Reel served as one plain file: read the same address the page already uses.
+      const u = new URL(m.url);
+      if (!/(^|\.)(cdninstagram\.com|fbcdn\.net|instagram\.com)$/.test(u.hostname)) return;
+      try {
+        const r = await fetch(m.url);
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        sendBinary(head, new Uint8Array(await r.arrayBuffer()));
+      } catch (e) { port.postMessage({ t: 'fileError', stream: m.stream, error: String(e.message || e) }); }
+    }
+  });
+  port.onDisconnect.addListener(() => ports.delete(id));
+});
+chrome.runtime.onMessage.addListener((m, _s, reply) => {
+  if (m.t !== 'status') return;
+  connect();
+  setTimeout(() => reply(status()), open() && hello ? 0 : 400);
+  return true;
+});

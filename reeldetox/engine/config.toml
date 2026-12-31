@@ -1,0 +1,83 @@
+# ReelDetox detector thresholds.
+# These are starting guesses, except flash.max_per_second at "low", which is the
+# WCAG 2.3.1 limit. Edit, save, restart the engine.
+
+[server]
+host = "127.0.0.1"      # never change this to 0.0.0.0
+port = 8765
+workers = 3
+
+[decode]
+gpu = true              # try NVDEC first, fall back to CPU
+long_side = 160         # frames are shrunk to this before analysis
+
+[gameplay_model]
+enabled = "auto"        # "auto" = use it if installed (setup-gpu-model.bat), or false
+min_probability = 0.55
+
+# ---- one block per sensitivity level chosen in the popup ----
+[low.flash]
+max_per_second = 3      # more than this many flashes in any second
+area = 0.25             # share of any 341x256 px block that must flash
+[low.cuts]
+count = 8               # cuts ...
+window = 10.0           # ... within this many seconds
+[low.motion]
+speed = 1.2             # frame widths per second
+zoom = 0.8              # scale change per second
+shake = 9               # direction reversals per second
+[low.split]
+seam = 0.75             # share of the seam line that must be a hard edge
+[low.pitch]
+prominence_db = 26
+min_ms = 250
+[low.screech]
+share = 0.60            # share of energy in 2-8 kHz
+min_ms = 200
+[low.loudness]
+jump_db = 16
+floor_dbfs = -15
+
+[medium.flash]
+max_per_second = 2
+area = 0.15
+[medium.cuts]
+count = 5
+window = 10.0
+[medium.motion]
+speed = 0.8
+zoom = 0.45
+shake = 6
+[medium.split]
+seam = 0.6
+[medium.pitch]
+prominence_db = 20
+min_ms = 150
+[medium.screech]
+share = 0.5
+min_ms = 120
+[medium.loudness]
+jump_db = 12
+floor_dbfs = -20
+
+[high.flash]
+max_per_second = 1
+area = 0.08
+[high.cuts]
+count = 3
+window = 10.0
+[high.motion]
+speed = 0.5
+zoom = 0.3
+shake = 4
+[high.split]
+seam = 0.5
+[high.pitch]
+prominence_db = 16
+min_ms = 100
+[high.screech]
+share = 0.42
+min_ms = 80
+[high.loudness]
+jump_db = 9
+floor_dbfs = -24

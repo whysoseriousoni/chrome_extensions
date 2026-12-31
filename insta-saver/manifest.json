@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "Profile Saver",
+  "version": "0.3.0",
+  "description": "Save posts, reels, covers and highlights from profiles your account can view.",
+  "permissions": ["downloads"],
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    { "matches": ["https://www.instagram.com/*"], "js": ["hook.js"], "run_at": "document_start", "world": "MAIN" },
+    { "matches": ["https://www.instagram.com/*"], "js": ["store.js", "panel.js"], "run_at": "document_start" }
+  ]
+}
